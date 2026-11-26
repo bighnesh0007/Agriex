@@ -1,0 +1,10 @@
+[project]
+name = "agriex-common"
+version = "0.0.0"
+description = "Shared Python plumbing: settings, JWT verification. Twin of packages/node-common."
+requires-python = ">=3.12"
+dependencies = ["fastapi>=0.115", "pydantic-settings>=2.6", "pyjwt[crypto]>=2.10"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

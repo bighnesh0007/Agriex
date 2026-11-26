@@ -1,0 +1,16 @@
+[project]
+name = "agriex-intelligence"
+version = "0.0.0"
+description = "AI services: crop diagnosis, advisory, retrieval-backed answers."
+requires-python = ">=3.12"
+dependencies = ["agriex-common", "fastapi>=0.115", "uvicorn[standard]>=0.32"]
+
+[tool.uv.sources]
+agriex-common = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,29 @@
+# Local infrastructure only. App services run natively (hot reload) via `pnpm dev`.
+# Host ports are deliberately non-default so the template can never collide with,
+# or write indexes into, a database already running on this machine.
+name: agriex
+services:
+  mongo:
+    image: mongo:8
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports: ["127.0.0.1:27018:27017"]
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      # Initialises the single-node replica set on first boot (needed for transactions
+      # and change streams), then reports healthy once it is primary.
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}).ok }"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6380:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 10
+
+volumes:
+  mongo-data:
