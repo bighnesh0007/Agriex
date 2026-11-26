@@ -70,6 +70,8 @@ tokens never touch JavaScript.
 - All security numbers live in [`services/auth/src/policy.ts`](services/auth/src/policy.ts).
 - **Not in-house by necessity**: SMS delivery. `OTP_DELIVERY=console` in dev;
   a provider plugs in behind [`otp-delivery.ts`](services/auth/src/otp-delivery.ts).
+  The auth service **refuses to start in production with console delivery**, so
+  sign-in codes can never end up in production logs.
 
 ## Performance rules
 
