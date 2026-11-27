@@ -37,4 +37,6 @@ export const Farm = mongoose.model("Farm", farmSchema);
 
 export const SHARDING: Record<string, ShardDecision> = {
   Farm: { shardKey: { ownerId: "hashed" } },
+  // Declared next to the model in outbox.ts; repeated here so the shard check covers every model.
+  OutboxEvent: { shardKey: { _id: "hashed" } },
 };

@@ -1,7 +1,9 @@
-import { errorHandler, type Logger, requestId, requireAuth, type Verify } from "@agriex/node-common";
+import { errorHandler, type Logger, requestId, requireAuth, STREAMS, type Verify } from "@agriex/node-common";
 import express, { type Express } from "express";
+import mongoose from "mongoose";
 import { z } from "zod";
 import { Farm } from "./models.js";
+import { enqueue } from "./outbox.js";
 
 const lng = z.number().min(-180).max(180);
 const lat = z.number().min(-90).max(90);
@@ -27,6 +29,24 @@ const createFarmBody = z.object({
     .default([]),
 });
 
+/**
+ * What other services may know about a farm: ids, owner, and one point per field.
+ * The centroid is the vertex average — close enough for a weather grid cell, and it
+ * keeps field boundaries private to core.
+ */
+export function farmEvent(farm: InstanceType<typeof Farm>) {
+  return {
+    farmId: farm._id.toString(),
+    ownerId: farm.ownerId,
+    fields: farm.fields.map((f) => {
+      const ring = (f.boundary!.coordinates as unknown as number[][][])[0]!.slice(0, -1);
+      // 6 decimals ≈ 10 cm: far finer than any weather grid, and avoids float noise.
+      const avg = (i: number) => Math.round((ring.reduce((s, p) => s + p[i]!, 0) / ring.length) * 1e6) / 1e6;
+      return { fieldId: f._id!.toString(), name: f.name, crop: f.currentCrop ?? null, centroid: { lng: avg(0), lat: avg(1) } };
+    }),
+  };
+}
+
 export function createApp(deps: { verify: Verify; log: Logger }): Express {
   const app = express();
   app.disable("x-powered-by");
@@ -44,12 +64,23 @@ export function createApp(deps: { verify: Verify; log: Logger }): Express {
   r.post("/farms", async (req, res) => {
     const body = createFarmBody.parse(req.body);
     // Built field by field from validated input; ownerId only ever comes from the token.
-    const farm = await Farm.create({
+    const doc = {
       ownerId: req.principal!.userId,
       name: body.name,
       location: { type: "Point", coordinates: [body.location.lng, body.location.lat] },
       fields: body.fields.map((f) => ({ name: f.name, currentCrop: f.currentCrop, boundary: { type: "Polygon", coordinates: f.boundary } })),
-    });
+    };
+    // The farm and its event commit together, or neither does.
+    const session = await mongoose.startSession();
+    let farm;
+    try {
+      await session.withTransaction(async () => {
+        [farm] = await Farm.create([doc], { session });
+        await enqueue(session, STREAMS.farms, "farm.upserted", farmEvent(farm!));
+      });
+    } finally {
+      await session.endSession();
+    }
     res.status(201).json({ farm });
   });
 
