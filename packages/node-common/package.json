@@ -25,7 +25,19 @@
     "@types/express": "^5.0.0",
     "@types/node": "^22.10.0",
     "express": "^5.1.0",
-    "vitest": "^3.2.0"
+    "vitest": "^3.2.0",
+    "mongoose": "^8.15.0"
   },
-  "peerDependencies": { "express": "^5.1.0" }
+  "peerDependencies": {
+    "express": "^5.1.0",
+    "mongoose": "^8.15.0"
+  },
+  "peerDependenciesMeta": {
+    "mongoose": {
+      "optional": true
+    },
+    "express": {
+      "optional": false
+    }
+  }
 }

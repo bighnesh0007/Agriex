@@ -1,4 +1,4 @@
-import { createLogger } from "@agriex/node-common";
+import { createLogger, mongoOptions } from "@agriex/node-common";
 import { Redis } from "ioredis";
 import mongoose from "mongoose";
 import { createApp } from "./app.js";
@@ -8,7 +8,7 @@ import { consoleDelivery } from "./otp-delivery.js";
 
 const log = createLogger("auth");
 
-await mongoose.connect(config.MONGODB_URI_AUTH, { autoIndex: config.NODE_ENV !== "production" });
+await mongoose.connect(config.MONGODB_URI_AUTH, mongoOptions(config.NODE_ENV));
 const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 2 });
 const keys = await loadSigningKeys(config.JWT_PRIVATE_KEY, config.JWT_KEY_ID);
 

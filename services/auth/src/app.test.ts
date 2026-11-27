@@ -1,6 +1,6 @@
 // Integration tests against the real infra containers (`pnpm infra:up`), using
 // throwaway databases so dev data is never touched.
-import { createLogger } from "@agriex/node-common";
+import { createLogger, mongoOptions } from "@agriex/node-common";
 import { generateKeyPairSync } from "node:crypto";
 import { Redis } from "ioredis";
 import mongoose from "mongoose";
@@ -20,7 +20,7 @@ let redis: Redis;
 const sent: string[] = [];
 
 beforeAll(async () => {
-  await mongoose.connect(MONGO);
+  await mongoose.connect(MONGO, mongoOptions("test"));
   redis = new Redis(REDIS);
   const pem = generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "pem" }).toString();
   app = createApp({

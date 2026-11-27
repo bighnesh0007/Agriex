@@ -1,4 +1,4 @@
-import { createLogger, createVerifier } from "@agriex/node-common";
+import { createLogger, createVerifier, mongoOptions, staleOk } from "@agriex/node-common";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
 import mongoose from "mongoose";
 import request from "supertest";
@@ -13,7 +13,7 @@ let tokenFor: (sub: string) => Promise<string>;
 const square = [[[85.8, 20.2], [85.801, 20.2], [85.801, 20.201], [85.8, 20.201], [85.8, 20.2]]];
 
 beforeAll(async () => {
-  await mongoose.connect(MONGO);
+  await mongoose.connect(MONGO, mongoOptions("test"));
   const { privateKey, publicKey } = await generateKeyPair("EdDSA", { crv: "Ed25519" });
   const jwk = { ...(await exportJWK(publicKey)), kid: "k", alg: "EdDSA" };
   tokenFor = (sub) => new SignJWT({ roles: ["farmer"] }).setProtectedHeader({ alg: "EdDSA", kid: "k" }).setSubject(sub).setIssuer("i").setAudience("a").setExpirationTime("5m").sign(privateKey);
@@ -52,6 +52,13 @@ describe("farms", () => {
       .send({ name: "X", location: { lng: 85.8, lat: 20.2 }, fields: [{ name: "A", boundary: open }] })
       .expect(400);
     expect(res.body.error).toBe("invalid_request");
+  });
+
+  it("serves stale-tolerant reads against the real replica set", async () => {
+    // Single-node set: secondaryPreferred falls back to the primary. Proves the
+    // driver accepts the read preference, not that a secondary served it.
+    await Farm.create({ ownerId: "u3", name: "Shared", location: { type: "Point", coordinates: [85, 20] } });
+    expect(await staleOk(Farm.find({ ownerId: "u3" })).lean()).toHaveLength(1);
   });
 
   it("requires auth", async () => {

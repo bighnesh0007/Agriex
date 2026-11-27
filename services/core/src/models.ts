@@ -1,3 +1,4 @@
+import type { ShardDecision } from "@agriex/node-common";
 import mongoose, { Schema } from "mongoose";
 
 // The field (a mapped plot of land) is the unit everything else attaches to:
@@ -25,9 +26,15 @@ const farmSchema = new Schema(
     },
     fields: { type: [fieldSchema], default: [] },
   },
-  { timestamps: true },
+  // Every farmer-facing query is "my farms", so hashing on owner keeps them on one
+  // shard and spreads owners evenly. Cross-farm geo queries will scatter to all shards.
+  { timestamps: true, shardKey: { ownerId: "hashed" } },
 );
 farmSchema.index({ location: "2dsphere" });
 farmSchema.index({ "fields.boundary": "2dsphere" }, { sparse: true });
 
 export const Farm = mongoose.model("Farm", farmSchema);
+
+export const SHARDING: Record<string, ShardDecision> = {
+  Farm: { shardKey: { ownerId: "hashed" } },
+};
