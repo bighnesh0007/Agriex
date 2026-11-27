@@ -1,5 +1,6 @@
 "use client";
 
+import { ERROR_MESSAGES, FALLBACK_ERROR, toE164India } from "@agriex/shared";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -7,16 +8,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-const ERRORS: Record<string, string> = {
-  invalid_request: "Check the number and try again.",
-  rate_limited: "Too many attempts. Please wait a few minutes.",
-  invalid_code: "That code didn't match. Try again or request a new one.",
-};
-
 async function post(path: string, body: unknown) {
   const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const data = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) throw new Error(ERRORS[data.error ?? ""] ?? "Something went wrong. Please try again.");
+  if (!res.ok) throw new Error(ERROR_MESSAGES[data.error ?? ""] ?? FALLBACK_ERROR);
   return data;
 }
 
@@ -29,13 +24,14 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  const e164 = `+91${phone.replace(/\D/g, "")}`;
+  const e164 = toE164India(phone);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setPending(true);
     try {
+      if (!e164) throw new Error(ERROR_MESSAGES.invalid_request);
       if (step === "phone") {
         await post("/api/auth/otp/request", { phone: e164 });
         setStep("code");

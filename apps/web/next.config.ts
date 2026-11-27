@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  transpilePackages: ["@agriex/shared"],
   turbopack: {
     rules: {
       "*.css": {

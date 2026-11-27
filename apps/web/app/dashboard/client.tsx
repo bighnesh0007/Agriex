@@ -1,5 +1,6 @@
 "use client";
 
+import { type Advice, demoFarm } from "@agriex/shared";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -39,16 +40,7 @@ export function AddDemoFarm() {
       disabled={pending}
       onClick={() =>
         start(async () => {
-          const [lng, lat] = [85.82, 20.27];
-          const d = 0.001;
-          await call("/api/core/farms", {
-            method: "POST",
-            body: JSON.stringify({
-              name: "Demo farm",
-              location: { lng, lat },
-              fields: [{ name: "Plot A", currentCrop: "paddy", boundary: [[[lng, lat], [lng + d, lat], [lng + d, lat + d], [lng, lat + d], [lng, lat]]] }],
-            }),
-          });
+          await call("/api/core/farms", { method: "POST", body: JSON.stringify(demoFarm()) });
           router.refresh();
         })
       }
@@ -56,13 +48,6 @@ export function AddDemoFarm() {
       {pending ? "Adding…" : "Add a demo farm"}
     </Button>
   );
-}
-
-interface Advice {
-  answer: string;
-  confidence: number;
-  escalate_to_expert: boolean;
-  model: string;
 }
 
 export function AdviceForm() {

@@ -1,3 +1,4 @@
+import { brand } from "@agriex/shared";
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
@@ -13,8 +14,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8f6ef" },
-    { media: "(prefers-color-scheme: dark)", color: "#16201a" },
+    { media: "(prefers-color-scheme: light)", color: brand.background },
+    { media: "(prefers-color-scheme: dark)", color: brand.darkBackground },
   ],
 };
 

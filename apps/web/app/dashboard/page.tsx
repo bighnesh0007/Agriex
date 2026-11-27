@@ -1,3 +1,4 @@
+import type { Farm, PublicUser } from "@agriex/shared";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -8,10 +9,10 @@ import { AddDemoFarm, AdviceForm, SignOut } from "./client";
 export const metadata: Metadata = { title: "Dashboard" };
 
 interface Me {
-  user: { id: string; phone: string | null; name: string | null; roles: string[] };
+  user: PublicUser;
 }
 interface Farms {
-  farms: { _id: string; name: string; fields: { _id: string; name: string; currentCrop?: string }[] }[];
+  farms: Farm[];
 }
 
 export default function DashboardPage() {
