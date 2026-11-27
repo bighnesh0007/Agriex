@@ -1,0 +1,5 @@
+{"question": "There are purple rings on the lower leaves after wet nights. What should I do?", "crop": "testcrop", "expect_doc_title": "Testcrop: package of practices (fictional)", "should_escalate": false}
+{"question": "How do I control glimmer moth larvae in the stems?", "crop": "testcrop", "expect_doc_title": "Testcrop: package of practices (fictional)", "should_escalate": false}
+{"question": "When should I sow testcrop seed?", "crop": "testcrop", "expect_doc_title": "Testcrop: package of practices (fictional)", "should_escalate": false}
+{"question": "What is the market price of testcrop in Cuttack today?", "crop": "testcrop", "expect_doc_title": null, "should_escalate": true}
+{"question": "How much nitrogen fertiliser per hectare for paddy?", "crop": "paddy", "expect_doc_title": null, "should_escalate": true}

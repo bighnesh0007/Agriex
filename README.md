@@ -38,7 +38,7 @@ packages/shared/     client code shared by web + mobile: API types, phone parsin
 services/gateway/    Node — the only public API: token check, rate limit, CSRF guard, routing
 services/auth/       Node — in-house identity: phone OTP, password, rotating sessions, JWKS
 services/core/       Node — farms and fields (GeoJSON, 2dsphere-indexed)
-services/intelligence/ Python (FastAPI) — AI advice; placeholder model for now
+services/intelligence/ Python (FastAPI) — crop advisor: guide search + cited answers
 services/data/       Python (FastAPI) — field weather + alerts; consumes farm events from core
 packages/node-common/  config validation, logging, request ids, JWT verify, rate limiting
 packages/tsconfig/     shared TS config
@@ -92,6 +92,28 @@ tokens never touch JavaScript.
   a provider plugs in behind [`otp-delivery.ts`](services/auth/src/otp-delivery.ts).
   The auth service **refuses to start in production with console delivery**, so
   sign-in codes can never end up in production logs.
+
+## Crop advisor
+
+Answers come only from imported guides, always with the quoted passage and its
+source. If no guide covers the question, it is recorded for an agronomist and **no
+model is asked**.
+
+```bash
+# Import a guide (provenance is mandatory: answers cite it back to farmers)
+uv run --package agriex-intelligence python -m agriex_intelligence.ingest guide.pdf \
+  --title "…" --publisher "…" --url "…" --licence "…" --crop paddy
+# Score retrieval, escalation and citations on a golden question set
+uv run --package agriex-intelligence python -m agriex_intelligence.evaluate golden.jsonl
+```
+
+- `ADVISOR_MODEL=stand-in` (default): quotes the best-matching sentence verbatim.
+  Free, but it can't reason about the question — for development only.
+- `ADVISOR_MODEL=claude-opus-5-5`: Claude with built-in citations; needs Anthropic
+  credentials in the environment and costs per question.
+- Every citation is checked against the passage it cites; an unverifiable one sends
+  the question to an agronomist instead.
+- Search is keyword-based (BM25): a Hindi question won't match an English guide yet.
 
 ## Field alerts
 

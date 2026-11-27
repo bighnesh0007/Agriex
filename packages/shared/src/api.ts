@@ -35,11 +35,25 @@ export interface Farm {
   fields: FieldSummary[];
 }
 
+export interface AdviceSource {
+  title: string;
+  publisher?: string | null;
+  url?: string | null;
+  kind: string;
+  page?: number | null;
+  /** The exact passage the answer relies on. */
+  quote?: string | null;
+}
+
 export interface Advice {
   answer: string;
+  /** Share of the answer quoted from sources — transparency, not a probability of being right. */
+  grounding: number;
+  /** @deprecated alias of grounding; remove once no client reads it. */
   confidence: number;
-  sources: { title: string; url?: string | null; kind: string }[];
+  sources: AdviceSource[];
   escalate_to_expert: boolean;
+  escalation_reason?: string | null;
   model: string;
 }
 

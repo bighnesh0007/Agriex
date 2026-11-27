@@ -85,11 +85,20 @@ export function AdviceForm() {
       {result && (
         <div className="grid gap-2 rounded-lg border p-4">
           <div className="flex flex-wrap gap-2">
-            <Badge variant="outline">confidence {Math.round(result.confidence * 100)}%</Badge>
-            {result.escalate_to_expert && <Badge>sent to an agronomist</Badge>}
-            <Badge variant="secondary">{result.model}</Badge>
+            {result.escalate_to_expert ? <Badge>sent to an agronomist</Badge> : <Badge variant="outline">from our guides</Badge>}
+            {result.model !== "none" ? <Badge variant="secondary">{result.model}</Badge> : null}
           </div>
           <p className="text-sm">{result.answer}</p>
+          {result.sources.map((s) => (
+            <blockquote key={`${s.title}:${s.page}`} className="border-l-2 border-primary pl-3 text-xs text-muted-foreground">
+              “{s.quote}”
+              <span className="mt-1 block">
+                — {s.url ? <a href={s.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">{s.title}</a> : s.title}
+                {s.page ? `, p. ${s.page}` : ""}
+                {s.publisher ? ` · ${s.publisher}` : ""}
+              </span>
+            </blockquote>
+          ))}
         </div>
       )}
     </form>

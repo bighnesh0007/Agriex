@@ -150,7 +150,7 @@ function AskCard() {
   }
 
   return (
-    <Card title="Ask about your crop" subtitle="Answers show how sure they are, and go to an agronomist when unsure.">
+    <Card title="Ask about your crop" subtitle="Answers quote their sources; questions our guides don't cover go to an agronomist.">
       <Field label="Crop" value={crop} onChangeText={setCrop} />
       <Field label="Question" value={question} onChangeText={setQuestion} placeholder="Brown spots on leaves after rain" multiline />
       <Button label="Ask" onPress={ask} busy={busy} />
@@ -158,10 +158,19 @@ function AskCard() {
       {result ? (
         <View style={{ gap: 8 }}>
           <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
-            <Text style={s.badge}>confidence {Math.round(result.confidence * 100)}%</Text>
-            {result.escalate_to_expert ? <Text style={s.badge}>sent to an agronomist</Text> : null}
+            <Text style={s.badge}>{result.escalate_to_expert ? "sent to an agronomist" : "from our guides"}</Text>
           </View>
           <Text>{result.answer}</Text>
+          {result.sources.map((src) => (
+            <View key={`${src.title}:${src.page}`} style={{ borderLeftWidth: 2, borderLeftColor: "#2f6b3f", paddingLeft: 10, gap: 2 }}>
+              <Text style={{ fontStyle: "italic", color: "#6b7a6f" }}>“{src.quote}”</Text>
+              <Text style={{ fontSize: 12, color: "#6b7a6f" }}>
+                — {src.title}
+                {src.page ? `, p. ${src.page}` : ""}
+                {src.publisher ? ` · ${src.publisher}` : ""}
+              </Text>
+            </View>
+          ))}
         </View>
       ) : null}
     </Card>

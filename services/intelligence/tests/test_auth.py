@@ -24,9 +24,10 @@ def token(key=KEY, alg="EdDSA", **overrides) -> str:
 
 
 @pytest.fixture
-def client() -> TestClient:
+def client():
     verifier = Verifier("unused", "agriex-auth", "agriex", key_resolver=lambda _t: KEY.public_key())
-    return TestClient(create_app(verifier))
+    with TestClient(create_app(verifier, reindex=False)) as c:
+        yield c
 
 
 BODY = {"crop": "paddy", "question": "Brown spots on leaves after rain"}
@@ -36,11 +37,11 @@ def test_advice_requires_token(client):
     assert client.post("/advice", json=BODY).status_code == 401
 
 
-def test_advice_with_valid_token_escalates_low_confidence(client):
+def test_advice_with_valid_token_escalates_when_no_guide_covers_it(client):
     r = client.post("/advice", json=BODY, headers={"authorization": f"Bearer {token()}"})
     assert r.status_code == 200
     data = r.json()
-    assert data["confidence"] < 0.6 and data["escalate_to_expert"] is True
+    assert data["escalate_to_expert"] is True and data["sources"] == [] and data["grounding"] == 0
 
 
 @pytest.mark.parametrize(

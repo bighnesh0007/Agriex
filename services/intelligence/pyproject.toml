@@ -3,7 +3,14 @@ name = "agriex-intelligence"
 version = "0.0.0"
 description = "AI services: crop diagnosis, advisory, retrieval-backed answers."
 requires-python = ">=3.12"
-dependencies = ["agriex-common", "fastapi>=0.115", "uvicorn[standard]>=0.32"]
+dependencies = [
+    "agriex-common",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pymongo>=4.10",
+    "pypdf>=5.0",
+    "anthropic>=1.0",
+]
 
 [tool.uv.sources]
 agriex-common = { workspace = true }

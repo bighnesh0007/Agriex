@@ -65,7 +65,7 @@ async function Dashboard() {
       <Card>
         <CardHeader>
           <CardTitle>Ask about your crop</CardTitle>
-          <CardDescription>Served by the intelligence service (Python). Answers show their confidence and escalate when unsure.</CardDescription>
+          <CardDescription>Served by the intelligence service (Python). Answers quote their sources; questions our guides don&apos;t cover go to an agronomist.</CardDescription>
         </CardHeader>
         <CardContent>
           <AdviceForm />
