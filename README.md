@@ -109,11 +109,25 @@ uv run --package agriex-intelligence python -m agriex_intelligence.evaluate gold
 
 - `ADVISOR_MODEL=stand-in` (default): quotes the best-matching sentence verbatim.
   Free, but it can't reason about the question — for development only.
-- `ADVISOR_MODEL=claude-opus-5-5`: Claude with built-in citations; needs Anthropic
-  credentials in the environment and costs per question.
+- `ADVISOR_MODEL=groq`: a free open model on Groq (`LLM_MODEL`, default
+  `openai/gpt-oss-120b`) via its OpenAI-compatible API; needs `GROQ_API_KEY`.
+  The model must return passage numbers and exact quotes as strict JSON.
+  Free limits are small (~1,000 requests/day, 8,000 tokens/min ≈ 4–5 questions/min).
+- `ADVISOR_MODEL=claude-opus-5-5`: optional paid upgrade with built-in citations.
 - Every citation is checked against the passage it cites; an unverifiable one sends
   the question to an agronomist instead.
-- Search is keyword-based (BM25): a Hindi question won't match an English guide yet.
+- Search is keyword-based (BM25). Non-English questions are translated to English
+  first when `TRANSLATION_PROVIDER=bhashini`; with the stand-in they are searched as-is
+  and the response says `translated: false`.
+
+### Voice
+
+The apps record a short question (16 kHz mono, 32 kbps) and send it to
+`/api/intelligence/voice/ask`; answers are read aloud by the phone's or browser's
+own text-to-speech (free, no audio download). Speech-to-text providers:
+`SPEECH_PROVIDER=stand-in` (answers 503 "not configured" — never a fake transcript),
+`groq-whisper` (free, uses `GROQ_API_KEY`) or `bhashini` (free, Govt of India;
+register at bhashini.gov.in; needs `ffmpeg` on the host).
 
 ## Field alerts
 
