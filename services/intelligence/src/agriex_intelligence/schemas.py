@@ -6,7 +6,8 @@ from pydantic import BaseModel, Field
 class AdviceRequest(BaseModel):
     crop: str = Field(min_length=1, max_length=60)
     question: str = Field(min_length=3, max_length=2000)
-    locale: str = Field(default="en", max_length=10)
+    # Language of the question and of the answer (ISO 639-1): en, hi, or.
+    locale: Literal["en", "hi", "or"] = "en"
     field_id: str | None = None
 
 
@@ -35,3 +36,12 @@ class AdviceResponse(BaseModel):
     escalate_to_expert: bool
     escalation_reason: str | None = None
     model: str
+    language: str = "en"
+    # What was actually searched, when the question was translated to English first.
+    question_en: str | None = None
+    # False when a translation step was skipped or failed and English was used instead.
+    translated: bool = True
+
+
+class VoiceAdviceResponse(AdviceResponse):
+    transcript: str

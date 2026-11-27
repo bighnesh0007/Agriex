@@ -86,12 +86,14 @@ export class SessionClient {
     const send = () =>
       this.fetchImpl(`${this.baseUrl}${path}`, {
         ...init,
-        headers: { "content-type": "application/json", ...(this.accessToken ? { authorization: `Bearer ${this.accessToken}` } : {}), ...init.headers },
+        // FormData (audio uploads) must set its own multipart boundary, so no JSON content-type then.
+        headers: { ...(typeof init.body === "string" ? { "content-type": "application/json" } : {}), ...(this.accessToken ? { authorization: `Bearer ${this.accessToken}` } : {}), ...init.headers },
       });
     let res = await send();
     if (res.status === 401 && (await this.refresh())) res = await send();
-    const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-    if (!res.ok) throw new ApiError(res.status, data.error ?? "request_failed");
+    const data = (await res.json().catch(() => ({}))) as T & { error?: string; detail?: unknown };
+    // Node services send { error }, FastAPI sends { detail }.
+    if (!res.ok) throw new ApiError(res.status, data.error ?? (typeof data.detail === "string" ? data.detail : "request_failed"));
     return data;
   }
 

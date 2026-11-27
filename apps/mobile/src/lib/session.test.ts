@@ -65,6 +65,19 @@ describe("SessionClient", () => {
     expect(offline.value).toBe("rt0");
   });
 
+  it("lets FormData uploads set their own content type, and reads FastAPI detail errors", async () => {
+    let sent: Record<string, string> = {};
+    const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
+      sent = init?.headers as Record<string, string>;
+      return json(503, { detail: "speech_to_text_not_configured" });
+    });
+    const client = new SessionClient("http://api", memoryStore(), fetchImpl as unknown as typeof fetch);
+    const form = new FormData();
+    form.append("crop", "paddy");
+    await expect(client.call("/api/intelligence/voice/ask", { method: "POST", body: form })).rejects.toMatchObject({ status: 503, code: "speech_to_text_not_configured" });
+    expect(sent["content-type"]).toBeUndefined();
+  });
+
   it("maps API error codes to farmer-facing messages", async () => {
     const client = new SessionClient("http://api", memoryStore(), async () => json(429, { error: "rate_limited" }));
     await expect(client.requestOtp("+919800000001")).rejects.toThrow("Too many attempts");

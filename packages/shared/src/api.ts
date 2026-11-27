@@ -55,7 +55,32 @@ export interface Advice {
   escalate_to_expert: boolean;
   escalation_reason?: string | null;
   model: string;
+  language: LanguageCode;
+  /** What was searched, when the question was translated to English first. */
+  question_en?: string | null;
+  /** False when translation was skipped or failed and English text was used. */
+  translated: boolean;
 }
+
+export interface VoiceAdvice extends Advice {
+  transcript: string;
+}
+
+/** Languages the apps offer. `speech` is the BCP-47 tag for the phone's text-to-speech. */
+export const LANGUAGES = [
+  { code: "en", label: "English", speech: "en-IN" },
+  { code: "hi", label: "हिन्दी", speech: "hi-IN" },
+  { code: "or", label: "ଓଡ଼ିଆ", speech: "or-IN" },
+] as const;
+export type LanguageCode = (typeof LANGUAGES)[number]["code"];
+
+/** User-facing text for voice endpoint failures (HTTP detail codes). */
+export const VOICE_ERRORS: Record<string, string> = {
+  speech_to_text_not_configured: "Voice questions aren't switched on yet. Please type your question.",
+  speech_to_text_failed: "We couldn't process the recording. Please try again or type your question.",
+  could_not_hear_a_question: "We couldn't hear a question. Please speak a little closer to the phone.",
+  "audio too long; ask one short question": "That recording is too long. Please ask one short question.",
+};
 
 export const NATIVE_CLIENT_HEADER = "x-agx-client";
 

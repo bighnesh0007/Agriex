@@ -123,4 +123,13 @@ class ClaudeAnswerer:
 
 
 def build_answerer(model: str) -> Answerer:
-    return StandInAnswerer() if model == "stand-in" else ClaudeAnswerer()
+    if model == "stand-in":
+        return StandInAnswerer()
+    if model == "groq":
+        from .llm import OpenAICompatibleAnswerer
+        from .settings import settings
+
+        return OpenAICompatibleAnswerer(
+            settings.llm_base_url, settings.llm_model, settings.groq_api_key
+        )
+    return ClaudeAnswerer()
