@@ -121,6 +121,50 @@ describe("refresh rotation", () => {
   });
 });
 
+describe("native clients", () => {
+  const native = { "x-agx-client": "native" };
+
+  async function nativeSignIn() {
+    await request(app).post("/otp/request").send({ phone: PHONE }).expect(202);
+    return request(app).post("/otp/verify").set(native).send({ phone: PHONE, code: sent.at(-1) }).expect(200);
+  }
+
+  it("returns the refresh token in the body and sets no cookies", async () => {
+    const res = await nativeSignIn();
+    expect(res.body.refreshToken).toMatch(/^[\w-]{40,}$/);
+    expect(res.body.accessToken).toBeTruthy();
+    expect(res.headers["set-cookie"]).toBeUndefined();
+  });
+
+  it("rotates a body refresh token and keeps theft detection", async () => {
+    const first = (await nativeSignIn()).body.refreshToken as string;
+    const rotated = await request(app).post("/refresh").set(native).send({ refreshToken: first }).expect(200);
+    expect(rotated.body.refreshToken).not.toBe(first);
+    expect(rotated.headers["set-cookie"]).toBeUndefined();
+
+    await RefreshToken.updateMany({ usedAt: { $ne: null } }, { $set: { usedAt: new Date(Date.now() - 60_000) } });
+    await request(app).post("/refresh").set(native).send({ refreshToken: first }).expect(401);
+    await request(app).post("/refresh").set(native).send({ refreshToken: rotated.body.refreshToken }).expect(401);
+  });
+
+  it("refuses native mode from a browser page (Origin present)", async () => {
+    await request(app).post("/otp/request").send({ phone: PHONE }).expect(202);
+    const res = await request(app).post("/otp/verify").set(native).set("origin", "http://localhost:3000").send({ phone: PHONE, code: sent.at(-1) }).expect(400);
+    expect(res.body.error).toBe("native_mode_not_allowed_from_browser");
+  });
+
+  it("logout revokes a body refresh token", async () => {
+    const rt = (await nativeSignIn()).body.refreshToken as string;
+    await request(app).post("/logout").set(native).send({ refreshToken: rt }).expect(204);
+    await request(app).post("/refresh").set(native).send({ refreshToken: rt }).expect(401);
+  });
+
+  it("never leaks the refresh token to web clients", async () => {
+    const res = await signIn();
+    expect(res.body).not.toHaveProperty("refreshToken");
+  });
+});
+
 describe("JWKS", () => {
   it("publishes only the public key", async () => {
     const res = await request(app).get("/.well-known/jwks.json").expect(200);

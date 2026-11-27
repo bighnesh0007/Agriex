@@ -15,3 +15,10 @@ export const COOKIE_ACCESS = "agx_at";
 export const COOKIE_REFRESH = "agx_rt";
 /** Refresh cookie is only ever sent to the auth routes, never to app APIs. */
 export const REFRESH_COOKIE_PATH = "/api/auth";
+
+/**
+ * Native apps have no cookie jar, so they send this header and get the refresh
+ * token in the JSON body instead (to keep in Keychain/Keystore). Browsers can
+ * never use it: see nativeClient() in app.ts.
+ */
+export const NATIVE_CLIENT_HEADER = "x-agx-client";

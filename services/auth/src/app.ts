@@ -20,6 +20,18 @@ const phoneSchema = z.string().regex(/^\+[1-9]\d{7,14}$/, "phone must be E.164, 
 const otpRequestBody = z.object({ phone: phoneSchema });
 const otpVerifyBody = z.object({ phone: phoneSchema, code: z.string().regex(new RegExp(`^\\d{${policy.OTP_LENGTH}}$`)) });
 const passwordLoginBody = z.object({ email: z.email(), password: z.string().min(1).max(256) });
+const nativeTokenBody = z.object({ refreshToken: z.string().min(20).max(256) });
+
+/**
+ * True when a native app asks for tokens in the body. A request carrying Origin
+ * came from a web page, and a page (say, via XSS) must never be able to read a
+ * refresh token — so that combination is refused outright.
+ */
+function nativeClient(req: Request): boolean {
+  if (req.header(policy.NATIVE_CLIENT_HEADER) !== "native") return false;
+  if (req.header("origin")) throw new HttpError(400, "native_mode_not_allowed_from_browser");
+  return true;
+}
 
 // Verifying against a real hash when the user doesn't exist keeps response time
 // from revealing which emails are registered.
@@ -42,12 +54,17 @@ export function createApp(deps: AppDeps): Express {
     const userId = user._id.toString();
     const accessToken = await signAccessToken(deps, userId, user.roles);
     const rt = refreshToken ?? (await issueRefreshToken(deps, userId, client(req), familyId));
+    if (nativeClient(req)) {
+      res.json({ user: publicUser(user), accessToken, expiresIn: policy.ACCESS_TOKEN_TTL_S, refreshToken: rt, refreshExpiresIn: policy.REFRESH_TOKEN_TTL_S });
+      return;
+    }
     res.cookie(policy.COOKIE_ACCESS, accessToken, { ...cookieBase, path: "/", maxAge: policy.ACCESS_TOKEN_TTL_S * 1000 });
     res.cookie(policy.COOKIE_REFRESH, rt, { ...cookieBase, path: policy.REFRESH_COOKIE_PATH, maxAge: policy.REFRESH_TOKEN_TTL_S * 1000 });
     res.json({ user: publicUser(user), accessToken, expiresIn: policy.ACCESS_TOKEN_TTL_S });
   }
 
   function clearCookies(res: Response) {
+    if (res.req && nativeClient(res.req)) return;
     res.clearCookie(policy.COOKIE_ACCESS, { ...cookieBase, path: "/" });
     res.clearCookie(policy.COOKIE_REFRESH, { ...cookieBase, path: policy.REFRESH_COOKIE_PATH });
   }
@@ -113,7 +130,7 @@ export function createApp(deps: AppDeps): Express {
   });
 
   r.post("/refresh", async (req, res) => {
-    const presented: unknown = req.cookies?.[policy.COOKIE_REFRESH];
+    const presented: unknown = nativeClient(req) ? nativeTokenBody.parse(req.body).refreshToken : req.cookies?.[policy.COOKIE_REFRESH];
     if (typeof presented !== "string") throw new HttpError(401, "no_refresh_token");
 
     const result = await rotateRefreshToken(deps, presented, client(req));
@@ -135,7 +152,7 @@ export function createApp(deps: AppDeps): Express {
   });
 
   r.post("/logout", async (req, res) => {
-    const presented: unknown = req.cookies?.[policy.COOKIE_REFRESH];
+    const presented: unknown = nativeClient(req) ? nativeTokenBody.safeParse(req.body).data?.refreshToken : req.cookies?.[policy.COOKIE_REFRESH];
     if (typeof presented === "string") await revokeByToken(deps.pepper, presented);
     clearCookies(res);
     res.status(204).end();
