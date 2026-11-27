@@ -9,7 +9,7 @@ const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 2 });
 const verify = createVerifier({ issuer: config.JWT_ISSUER, audience: config.JWT_AUDIENCE, keys: `${config.AUTH_URL}/.well-known/jwks.json` });
 
 const app = createGateway({ routes: routes(config), verify, redis, allowedOrigins: config.ALLOWED_ORIGINS, trustProxy: config.TRUST_PROXY, log });
-const server = app.listen(config.GATEWAY_PORT, "127.0.0.1", () => log.info(`gateway listening on :${config.GATEWAY_PORT}`));
+const server = app.listen(config.GATEWAY_PORT, config.GATEWAY_HOST, () => log.info(`gateway listening on ${config.GATEWAY_HOST}:${config.GATEWAY_PORT}`));
 
 for (const sig of ["SIGINT", "SIGTERM"] as const) {
   process.once(sig, () => {

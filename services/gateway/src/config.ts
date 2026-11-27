@@ -5,6 +5,9 @@ export const config = loadConfig(
   z.object({
     ...commonEnv,
     GATEWAY_PORT: z.coerce.number().int().default(4000),
+    // Loopback by default. Set to 0.0.0.0 (or a LAN IP) only to test the app on a
+    // physical phone; it exposes the gateway to your network.
+    GATEWAY_HOST: z.string().default("127.0.0.1"),
     REDIS_URL: z.string().startsWith("redis"),
     AUTH_URL: z.url(),
     CORE_URL: z.url(),

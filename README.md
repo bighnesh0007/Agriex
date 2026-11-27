@@ -2,8 +2,10 @@
 
 Field-level AI advice, season roadmaps and open agricultural data for farmers.
 
-A polyglot monorepo: a Next.js client, an API gateway, and microservices in
-Node.js and Python, all started by one command.
+A polyglot monorepo: a Next.js website, an Expo (React Native) app, an API
+gateway, and microservices in Node.js and Python, all started by one command.
+Website and app are two clients of the same gateway, so they share one backend
+and one set of databases.
 
 ## Quick start
 
@@ -11,7 +13,7 @@ Requires Node ≥ 22.12, pnpm 10, [uv](https://docs.astral.sh/uv/), Docker.
 
 ```bash
 pnpm setup   # writes .env with a fresh signing key, installs JS + Python deps
-pnpm dev     # starts Mongo + Redis in Docker, then every service and the web app
+pnpm dev     # starts Mongo + Redis in Docker, then every service, the web app and Metro
 ```
 
 Open http://localhost:3000, sign in with any Indian mobile number; in development
@@ -19,7 +21,8 @@ the OTP is printed in the `@agriex/auth` log.
 
 | Command | Does |
 |---|---|
-| `pnpm dev` | Infra up, then all services + web with hot reload |
+| `pnpm dev` | Infra up, then all services + web + Metro (mobile) with hot reload |
+| `pnpm --filter @agriex/mobile bundle:android` | Production Android JS bundle (no SDK needed) |
 | `pnpm test` | All Node (Vitest) and Python (pytest) tests — needs `pnpm infra:up` |
 | `pnpm typecheck` / `pnpm lint` / `pnpm build` | Across the workspace |
 | `pnpm --filter @agriex/web budget` | Fails if a page's first-load JS exceeds its budget (run after build) |
@@ -30,6 +33,8 @@ the OTP is printed in the `@agriex/auth` log.
 
 ```
 apps/web/            Next.js 16 (App Router, Cache Components) · shadcn/ui · Magic UI · Aceternity
+apps/mobile/         Expo SDK 58 (React Native) — same features as web, native token mode
+packages/shared/     client code shared by web + mobile: API types, phone parsing, brand colours
 services/gateway/    Node — the only public API: token check, rate limit, CSRF guard, routing
 services/auth/       Node — in-house identity: phone OTP, password, rotating sessions, JWKS
 services/core/       Node — farms and fields (GeoJSON, 2dsphere-indexed)
@@ -43,6 +48,20 @@ scripts/               setup, service generator
 
 Each service owns its database, so one can move to a different store (e.g.
 PostGIS for the data service) without touching the others.
+
+## Mobile app
+
+```bash
+cp apps/mobile/.env.example apps/mobile/.env   # API URL compiled into the app
+pnpm --filter @agriex/mobile android           # needs an emulator or Expo Go
+```
+
+- The Android emulator reaches this machine's gateway at `10.0.2.2:4000` (the default).
+- A physical phone needs your LAN IP in `EXPO_PUBLIC_API_URL` **and**
+  `GATEWAY_HOST=0.0.0.0` in the root `.env` — which exposes the gateway to your network.
+- The app never touches a database. It sends `x-agx-client: native`, gets its
+  refresh token in the response body, and keeps it in the Keychain/Keystore
+  (`expo-secure-store`); the access token lives only in memory.
 
 ## How a request flows
 
@@ -72,6 +91,17 @@ tokens never touch JavaScript.
   a provider plugs in behind [`otp-delivery.ts`](services/auth/src/otp-delivery.ts).
   The auth service **refuses to start in production with console delivery**, so
   sign-in codes can never end up in production logs.
+
+## Database scaling
+
+- Every connection uses [`mongoOptions()`](packages/node-common/src/mongo.ts):
+  majority-acknowledged writes, primary reads, retryable reads/writes.
+- `staleOk(query)` sends one query to a secondary (≤ 90 s stale). Only for shared,
+  slow-changing data — never auth or read-after-write.
+- Each collection declares its shard key (or why it stays unsharded) in its
+  service's `models.ts`; `sharding.test.ts` fails if a unique index would block
+  sharding it later.
+- `cached()` is a read-through Redis cache for hot shared reads.
 
 ## Performance rules
 
