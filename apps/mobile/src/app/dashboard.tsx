@@ -1,7 +1,7 @@
-import { type Advice, demoFarm, type Farm } from "@agriex/shared";
+import { type Advice, type AlertsResponse, demoFarm, type Farm, formatAlertWindow } from "@agriex/shared";
 import { Redirect, router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { Linking, RefreshControl, ScrollView, Text, View } from "react-native";
 import { Button, Card, ErrorText, Field, Muted, s } from "@/components/ui";
 import { ApiError } from "@/lib/session";
 import { useSession } from "@/lib/session-context";
@@ -73,6 +73,8 @@ export default function Dashboard() {
         />
       </Card>
 
+      <AlertsCard />
+
       <AskCard />
 
       <Button
@@ -84,6 +86,46 @@ export default function Dashboard() {
         }}
       />
     </ScrollView>
+  );
+}
+
+function AlertsCard() {
+  const { client } = useSession();
+  const [data, setData] = useState<AlertsResponse | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    client.call<AlertsResponse>("/api/data/alerts").then(
+      (r) => active && setData(r),
+      () => active && setFailed(true),
+    );
+    return () => {
+      active = false;
+    };
+  }, [client]);
+
+  return (
+    <Card title="Field alerts" subtitle="From the weather forecast for each of your fields.">
+      {failed ? <Muted>Alerts are unavailable right now.</Muted> : null}
+      {data?.alerts.length === 0 ? <Muted>No alerts for the next few days.</Muted> : null}
+      {data?.alerts.map((a) => (
+        <View key={`${a.fieldId}:${a.kind}:${a.startsAt}`} style={{ borderWidth: 1, borderColor: a.severity === "warning" ? "#c0392b" : "#e4e0d2", borderRadius: 10, padding: 12, gap: 4 }}>
+          <Text style={{ fontWeight: "600" }}>
+            {a.title}
+            {a.fieldName ? ` · ${a.fieldName}` : ""}
+          </Text>
+          <Muted>{formatAlertWindow(a)}</Muted>
+          <Text>{a.message}</Text>
+        </View>
+      ))}
+      {data?.attribution.map((line) => (
+        // Licence condition of the weather data: credit must be visible.
+        <Text key={line} style={{ fontSize: 12, color: "#6b7a6f", textDecorationLine: "underline" }} onPress={() => void Linking.openURL("https://open-meteo.com/")}>
+          {line}
+        </Text>
+      ))}
+    </Card>
   );
 }
 

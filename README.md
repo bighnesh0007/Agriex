@@ -39,6 +39,7 @@ services/gateway/    Node — the only public API: token check, rate limit, CSRF
 services/auth/       Node — in-house identity: phone OTP, password, rotating sessions, JWKS
 services/core/       Node — farms and fields (GeoJSON, 2dsphere-indexed)
 services/intelligence/ Python (FastAPI) — AI advice; placeholder model for now
+services/data/       Python (FastAPI) — field weather + alerts; consumes farm events from core
 packages/node-common/  config validation, logging, request ids, JWT verify, rate limiting
 packages/tsconfig/     shared TS config
 py/agriex_common/      Python twin of node-common (settings, JWT verify)
@@ -91,6 +92,23 @@ tokens never touch JavaScript.
   a provider plugs in behind [`otp-delivery.ts`](services/auth/src/otp-delivery.ts).
   The auth service **refuses to start in production with console delivery**, so
   sign-in codes can never end up in production logs.
+
+## Field alerts
+
+Core writes each farm and a `farm.upserted` event in one Mongo transaction
+(outbox); a relay publishes it to the Redis stream `agriex:farms:v1`. The data
+service keeps its own copy of field locations, fetches forecasts per ~5 km grid
+cell every 3 hours, and stores alerts: rain (skip irrigation), spray window,
+heat, cold. Rule thresholds are in `services/data/src/agriex_data/rules.py` and
+are **defaults pending agronomist review**.
+
+```bash
+uv run --package agriex-data python -m agriex_data.run_alerts   # run once now
+```
+
+**Weather licence:** Open-Meteo's free API is for non-commercial use only and
+its data is CC BY 4.0 — the attribution is returned with every alert and shown
+in both apps. Production needs IMD (registration) or a paid Open-Meteo plan.
 
 ## Database scaling
 

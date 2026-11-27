@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/server/api";
+import { AlertsCard } from "./alerts-card";
 import { AddDemoFarm, AdviceForm, SignOut } from "./client";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -20,6 +21,9 @@ export default function DashboardPage() {
     <main className="mx-auto grid w-full max-w-4xl gap-6 px-4 py-10">
       <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-muted" />}>
         <Dashboard />
+      </Suspense>
+      <Suspense fallback={<div className="h-32 animate-pulse rounded-xl bg-muted" />}>
+        <AlertsCard />
       </Suspense>
     </main>
   );
