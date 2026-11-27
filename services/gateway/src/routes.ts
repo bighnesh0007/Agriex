@@ -9,10 +9,11 @@ export interface Route {
   public: boolean;
 }
 
-export function routes(env: { AUTH_URL: string; CORE_URL: string; INTELLIGENCE_URL: string }): Route[] {
+export function routes(env: { AUTH_URL: string; CORE_URL: string; INTELLIGENCE_URL: string; DATA_URL: string }): Route[] {
   return [
     { prefix: "/api/auth", target: env.AUTH_URL, public: true },
     { prefix: "/api/core", target: env.CORE_URL, public: false },
     { prefix: "/api/intelligence", target: env.INTELLIGENCE_URL, public: false },
+    { prefix: "/api/data", target: env.DATA_URL, public: false },
   ];
 }

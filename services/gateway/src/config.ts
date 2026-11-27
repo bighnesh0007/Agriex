@@ -12,6 +12,7 @@ export const config = loadConfig(
     AUTH_URL: z.url(),
     CORE_URL: z.url(),
     INTELLIGENCE_URL: z.url(),
+    DATA_URL: z.url(),
     JWT_ISSUER: z.string().min(1),
     JWT_AUDIENCE: z.string().min(1),
     // Hops whose X-Forwarded-For we believe (Express syntax). Without this every

@@ -1,0 +1,12 @@
+{
+  "name": "@agriex/data",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Python service. This file only lets Turborepo run it alongside the Node services.",
+  "scripts": {
+    "dev": "uv run --package agriex-data python -m agriex_data",
+    "test": "uv run --package agriex-data pytest -q",
+    "lint": "uv run ruff check src tests",
+    "typecheck": "uv run ruff check src tests"
+  }
+}
